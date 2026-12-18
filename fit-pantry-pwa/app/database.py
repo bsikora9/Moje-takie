@@ -220,6 +220,7 @@ DEFAULT_SUPPLEMENTS = [
 def init_db(db_path: Path | None = None) -> None:
     from app.auth import enable_pin, get_setting
     from app.seed_products import seed_initial_products
+    from app.seed_recipes import seed_initial_recipes
 
     with db_session(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
@@ -243,3 +244,4 @@ def init_db(db_path: Path | None = None) -> None:
             )
 
         seed_initial_products(conn)
+        seed_initial_recipes(conn)
