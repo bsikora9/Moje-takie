@@ -21,6 +21,7 @@ function fitPantryApp() {
     foodSubtab: "products",
     shopSubtab: "list",
     fitSubtab: "workouts",
+    theme: "light",
     toast: { show: false, message: "", isError: false, timer: null },
 
     // Auth / PIN
@@ -211,6 +212,7 @@ function fitPantryApp() {
     pinSetupValue: "",
 
     async init() {
+      this.initTheme();
       this.registerServiceWorker();
       FitAPI.setUnauthorizedHandler(() => {
         this.pinLocked = true;
@@ -229,6 +231,34 @@ function fitPantryApp() {
       }
 
       await this.loadInitialData();
+    },
+
+    initTheme() {
+      try {
+        const saved = localStorage.getItem("fitpantry_theme");
+        this.theme = saved === "dark" ? "dark" : "light";
+      } catch {
+        this.theme = "light";
+      }
+      this.applyTheme();
+    },
+
+    applyTheme() {
+      document.documentElement.dataset.theme = this.theme;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", this.theme === "dark" ? "#0b0f14" : "#f4f7f9");
+    },
+
+    toggleTheme() {
+      this.theme = this.theme === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("fitpantry_theme", this.theme);
+      } catch {}
+      this.applyTheme();
+      if (this.tab === "fitness") {
+        if (this.fitSubtab === "weight") FitCharts.renderWeightChart("weightChart", this.weightStats.points);
+        else if (this.selectedProgressExercise) FitCharts.renderExerciseChart("exerciseChart", this.exerciseProgressPoints, this.progressMetric);
+      }
     },
 
     registerServiceWorker() {
@@ -331,6 +361,63 @@ function fitPantryApp() {
     async goToday() {
       this.selectedDate = localDateIso(0);
       await this.loadDay();
+    },
+
+    async selectDateIso(iso) {
+      this.selectedDate = iso;
+      await this.loadDay();
+    },
+
+    weekDays() {
+      const [y, m, d] = this.selectedDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dayOfWeek = (dt.getDay() + 6) % 7; // Mon=0..Sun=6
+      const monday = new Date(y, m - 1, d - dayOfWeek);
+      const labels = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
+      const todayIso = localDateIso(0);
+      const out = [];
+      for (let i = 0; i < 7; i++) {
+        const cur = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(cur.getDate()).padStart(2, "0")}`;
+        out.push({
+          iso,
+          label: labels[i],
+          dayNum: cur.getDate(),
+          isToday: iso === todayIso,
+          isSelected: iso === this.selectedDate,
+        });
+      }
+      return out;
+    },
+
+    weekMonthLabel() {
+      const [y, m] = this.selectedDate.split("-").map(Number);
+      const months = [
+        "Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec",
+        "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień",
+      ];
+      return `${months[(m || 1) - 1]} ${y}`;
+    },
+
+    kcalRingOffset() {
+      const circ = 289.0; // 2 * pi * 46
+      const p = this.pct(this.dayData.eaten.kcal, this.dayData.targets.kcal) / 100;
+      return Math.round(circ * (1 - p) * 10) / 10;
+    },
+
+    slotKcal(slot) {
+      return Math.round(this.mealsBySlot(slot).reduce((sum, m) => sum + Number(m.kcal || 0), 0));
+    },
+
+    slotIcon(slot) {
+      const map = {
+        "Śniadanie": "🌅",
+        "Obiad": "🍽️",
+        "Kolacja": "🌙",
+        "Przekąska": "🍏",
+        "Inne": "✨",
+      };
+      return map[slot] || "🍴";
     },
 
     async loadDay() {
