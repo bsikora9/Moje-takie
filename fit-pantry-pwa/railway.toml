@@ -1,0 +1,10 @@
+# Railway.app configuration (Dockerfile + Volume mounted at /app/data + auto-HTTPS)
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

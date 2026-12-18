@@ -1,0 +1,35 @@
+# Fly.io configuration (Warsaw region + persistent volume for SQLite + auto-HTTPS)
+app = "fitpantry-pwa"
+primary_region = "waw"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  TZ = "Europe/Warsaw"
+  APP_DB_PATH = "/app/data/app.db"
+  PORT = "8000"
+
+[[mounts]]
+  source = "fitpantry_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

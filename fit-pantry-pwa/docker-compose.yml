@@ -1,0 +1,14 @@
+services:
+  fitpantry:
+    build: .
+    container_name: fitpantry-pwa
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - TZ=Europe/Warsaw
+      - APP_DB_PATH=/app/data/app.db
+      - PORT=8000
+      - APP_PIN=${APP_PIN:-}
+    volumes:
+      - ./data:/app/data

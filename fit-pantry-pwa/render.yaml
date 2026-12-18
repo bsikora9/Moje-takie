@@ -1,0 +1,17 @@
+# Render.com Free Blueprint + Turso Cloud SQLite (100% Free, No Credit Card Required)
+services:
+  - type: web
+    name: fitpantry-pwa
+    runtime: docker
+    region: frankfurt
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: TZ
+        value: Europe/Warsaw
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: APP_PIN
+        sync: false
