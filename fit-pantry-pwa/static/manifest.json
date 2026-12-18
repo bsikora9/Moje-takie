@@ -1,13 +1,13 @@
 {
-  "name": "FitPantry — Makro, Lodówka i Trening",
+  "name": "FitPantry — Dieta, Lodówka i Trening",
   "short_name": "FitPantry",
-  "description": "Lokalna aplikacja PWA do planowania posiłków, makro, lodówki, listy zakupów i treningów.",
+  "description": "Nowoczesna aplikacja PWA do planowania jadłospisu, makro, lodówki, listy zakupów i treningów.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#f4f7f9",
+  "theme_color": "#f4f7f9",
   "lang": "pl",
   "icons": [
     {

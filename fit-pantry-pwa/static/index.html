@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#f4f7f9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="FitPantry" />
   <title>FitPantry — Makro, Lodówka i Trening</title>
   <link rel="manifest" href="/manifest.json" />
@@ -34,7 +34,7 @@
         <div class="pin-dot" :class="{ filled: pinInput.length >= i }"></div>
       </template>
     </div>
-    <div class="muted" style="color:#fda4af;min-height:18px;" x-text="pinError"></div>
+    <div class="muted" style="color:var(--rose-ink);min-height:18px;" x-text="pinError"></div>
     <div class="pin-pad">
       <template x-for="d in [1,2,3,4,5,6,7,8,9]" :key="d">
         <button class="pin-key" @click="pressPinDigit(d)" x-text="d"></button>
@@ -54,6 +54,7 @@
         <span x-text="tab === 'today' ? 'Dziś' : tab === 'food' ? 'Baza i Dania' : tab === 'shopping' ? 'Zakupy i Lodówka' : 'Trening i Waga'"></span>
       </div>
       <div class="top-actions">
+        <button class="icon-btn" @click="toggleTheme()" :title="theme === 'dark' ? 'Tryb jasny (Respo)' : 'Tryb ciemny'" aria-label="Zmień motyw" x-text="theme === 'dark' ? '☀️' : '🌙'"></button>
         <button class="icon-btn" x-show="pinEnabled" @click="lockNow()" title="Zablokuj teraz" aria-label="Zablokuj">🔒</button>
         <button class="icon-btn" @click="openSettingsModal()" title="Ustawienia" aria-label="Ustawienia">⚙️</button>
       </div>
@@ -61,69 +62,91 @@
 
     <main class="main-content">
 
-      <!-- ==================== TAB 1: DZIŚ ==================== -->
+      <!-- ==================== TAB 1: DZIŚ (Styl Centrum Respo) ==================== -->
       <section x-show="tab === 'today'" class="list-stack">
-        <!-- Date Navigation -->
-        <div class="date-bar">
-          <button class="icon-btn" @click="shiftDate(-1)" aria-label="Poprzedni dzień">‹</button>
-          <button class="date-pill" @click="goToday()" x-text="formatDateHeading(selectedDate)"></button>
-          <button class="icon-btn" @click="shiftDate(1)" aria-label="Następny dzień">›</button>
+        <!-- Weekly Calendar Strip -->
+        <div class="week-card">
+          <div class="week-top">
+            <button class="qty-btn" @click="shiftDate(-7)" aria-label="Poprzedni tydzień">‹</button>
+            <button class="week-month" @click="goToday()" x-text="weekMonthLabel()"></button>
+            <button class="qty-btn" @click="shiftDate(7)" aria-label="Następny tydzień">›</button>
+          </div>
+          <div class="week-strip">
+            <template x-for="wd in weekDays()" :key="wd.iso">
+              <button class="week-day" :class="{ selected: wd.isSelected, 'is-today': wd.isToday && !wd.isSelected }"
+                @click="selectDateIso(wd.iso)">
+                <span class="week-day-lbl" x-text="wd.label"></span>
+                <span class="week-day-num" x-text="wd.dayNum"></span>
+              </button>
+            </template>
+          </div>
         </div>
 
-        <!-- Macro Summary Card -->
+        <!-- Hero Macro Summary Card (Ring + Clean Bars) -->
         <div class="card">
-          <div class="kcal-hero">
-            <div>
-              <div class="muted">Kalorie</div>
-              <div class="kcal-big">
-                <span x-text="Math.round(dayData.eaten.kcal)"></span>
-                <span class="muted" style="font-size:15px;font-weight:600;" x-text="`/ ${Math.round(dayData.targets.kcal)} kcal`"></span>
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <span class="badge" :class="dayData.remaining.kcal >= 0 ? 'badge-green' : 'badge-rose'"
-                x-text="dayData.remaining.kcal >= 0 ? `Zostało ${Math.round(dayData.remaining.kcal)} kcal` : `Nadwyżka +${Math.abs(Math.round(dayData.remaining.kcal))} kcal`">
-              </span>
-            </div>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill"
-              :style="`width:${pct(dayData.eaten.kcal, dayData.targets.kcal)}%; background:${dayData.remaining.kcal < 0 ? '#f43f5e' : '#10b981'}`">
-            </div>
+          <div class="card-header">
+            <h3 class="card-title">Bilans dnia</h3>
+            <span class="badge" :class="dayData.remaining.kcal >= 0 ? 'badge-green' : 'badge-rose'"
+              x-text="dayData.remaining.kcal >= 0 ? `Zostało ${Math.round(dayData.remaining.kcal)} kcal` : `Nadwyżka +${Math.abs(Math.round(dayData.remaining.kcal))} kcal`">
+            </span>
           </div>
 
-          <div class="macro-grid">
-            <div class="macro-box">
-              <span class="macro-label">Białko</span>
-              <span class="macro-val" x-text="`${Math.round(dayData.eaten.protein)} / ${Math.round(dayData.targets.protein)}g`"></span>
-              <div class="progress-track" style="height:6px;">
-                <div class="progress-fill" :style="`width:${pct(dayData.eaten.protein, dayData.targets.protein)}%; background:#10b981;`"></div>
+          <div class="hero-macro-wrap">
+            <div class="kcal-ring-box">
+              <svg class="kcal-ring-svg" viewBox="0 0 116 116">
+                <circle cx="58" cy="58" r="46" fill="none" stroke="var(--ring-track)" stroke-width="10"></circle>
+                <circle cx="58" cy="58" r="46" fill="none"
+                  :stroke="dayData.remaining.kcal < 0 ? 'var(--rose)' : 'var(--accent)'"
+                  stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="289" :stroke-dashoffset="kcalRingOffset()">
+                </circle>
+              </svg>
+              <div class="kcal-ring-center">
+                <span class="kcal-ring-val" x-text="Math.round(dayData.eaten.kcal)"></span>
+                <span class="kcal-ring-sub" x-text="`/ ${Math.round(dayData.targets.kcal)} kcal`"></span>
               </div>
-              <span class="tiny" x-text="dayData.remaining.protein >= 0 ? `Zostało ${Math.round(dayData.remaining.protein)}g` : `+${Math.abs(Math.round(dayData.remaining.protein))}g`"></span>
             </div>
-            <div class="macro-box">
-              <span class="macro-label">Węgle</span>
-              <span class="macro-val" x-text="`${Math.round(dayData.eaten.carbs)} / ${Math.round(dayData.targets.carbs)}g`"></span>
-              <div class="progress-track" style="height:6px;">
-                <div class="progress-fill" :style="`width:${pct(dayData.eaten.carbs, dayData.targets.carbs)}%; background:#38bdf8;`"></div>
+
+            <div class="macro-bars-col">
+              <div class="macro-bar-row">
+                <div class="macro-bar-head">
+                  <span class="macro-bar-name">Białko</span>
+                  <span class="macro-bar-nums" x-text="`${Math.round(dayData.eaten.protein)} / ${Math.round(dayData.targets.protein)} g`"></span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" :style="`width:${pct(dayData.eaten.protein, dayData.targets.protein)}%; background:var(--accent);`"></div>
+                </div>
               </div>
-              <span class="tiny" x-text="dayData.remaining.carbs >= 0 ? `Zostało ${Math.round(dayData.remaining.carbs)}g` : `+${Math.abs(Math.round(dayData.remaining.carbs))}g`"></span>
-            </div>
-            <div class="macro-box">
-              <span class="macro-label">Tłuszcze</span>
-              <span class="macro-val" x-text="`${Math.round(dayData.eaten.fat)} / ${Math.round(dayData.targets.fat)}g`"></span>
-              <div class="progress-track" style="height:6px;">
-                <div class="progress-fill" :style="`width:${pct(dayData.eaten.fat, dayData.targets.fat)}%; background:#f59e0b;`"></div>
+              <div class="macro-bar-row">
+                <div class="macro-bar-head">
+                  <span class="macro-bar-name">Węglowodany</span>
+                  <span class="macro-bar-nums" x-text="`${Math.round(dayData.eaten.carbs)} / ${Math.round(dayData.targets.carbs)} g`"></span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" :style="`width:${pct(dayData.eaten.carbs, dayData.targets.carbs)}%; background:var(--sky);`"></div>
+                </div>
               </div>
-              <span class="tiny" x-text="dayData.remaining.fat >= 0 ? `Zostało ${Math.round(dayData.remaining.fat)}g` : `+${Math.abs(Math.round(dayData.remaining.fat))}g`"></span>
+              <div class="macro-bar-row">
+                <div class="macro-bar-head">
+                  <span class="macro-bar-name">Tłuszcze</span>
+                  <span class="macro-bar-nums" x-text="`${Math.round(dayData.eaten.fat)} / ${Math.round(dayData.targets.fat)} g`"></span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" :style="`width:${pct(dayData.eaten.fat, dayData.targets.fat)}%; background:var(--amber);`"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Fridge CTA -->
+        <!-- Fridge Banner CTA -->
         <button class="btn-fridge-cta" @click="openSuggestionsModal()">
-          <span>🥗</span>
-          <span>Co zjeść z lodówki?</span>
+          <span class="cta-icon-circle">🥗</span>
+          <span class="cta-text-col">
+            <div class="cta-title">Co zjeść z lodówki?</div>
+            <div class="cta-desc">Dopasuj przepis lub ułóż posiłek pod Twoje makro</div>
+          </span>
+          <span style="font-size:22px;font-weight:700;opacity:0.9;">›</span>
         </button>
 
         <!-- Quick Actions -->
@@ -136,7 +159,7 @@
         <div class="card" x-show="dayData.supplements && dayData.supplements.length">
           <div class="card-header">
             <h3 class="card-title">Suplementy i nawyki</h3>
-            <span class="tiny" x-text="`${dayData.supplements.filter(s => s.taken).length}/${dayData.supplements.length}`"></span>
+            <span class="badge badge-green" x-text="`${dayData.supplements.filter(s => s.taken).length}/${dayData.supplements.length}`"></span>
           </div>
           <div class="supp-grid">
             <template x-for="sup in dayData.supplements" :key="sup.id">
@@ -149,20 +172,27 @@
           </div>
         </div>
 
-        <!-- Meals by Slot -->
-        <template x-for="slot in mealSlots" :key="slot">
-          <div class="card" x-show="mealsBySlot(slot).length > 0">
-            <div class="card-header">
-              <h3 class="card-title" x-text="slot"></h3>
-              <button class="btn btn-secondary btn-sm" @click="openAddMealModal(slot)">+ Dodaj</button>
+        <!-- Jadłospis dnia (Respo meal cards) -->
+        <div class="section-label">Jadłospis dnia</div>
+        <template x-for="slot in ['Śniadanie', 'Obiad', 'Przekąska', 'Kolacja']" :key="slot">
+          <div class="slot-card">
+            <div class="slot-head">
+              <div class="slot-title-wrap">
+                <div class="slot-icon" x-text="slotIcon(slot)"></div>
+                <div>
+                  <div style="font-weight:800;font-size:15px;" x-text="slot"></div>
+                  <div class="tiny" x-text="mealsBySlot(slot).length ? `${slotKcal(slot)} kcal` : 'Dodaj posiłek'"></div>
+                </div>
+              </div>
+              <button class="slot-add-btn" @click="openAddMealModal(slot)" :aria-label="`Dodaj do ${slot}`">+</button>
             </div>
-            <div class="list-stack">
+            <div class="list-stack" x-show="mealsBySlot(slot).length > 0">
               <template x-for="m in mealsBySlot(slot)" :key="m.id">
                 <div class="item-row">
                   <div class="item-main">
                     <div class="item-name" x-text="m.custom_name"></div>
                     <div class="item-sub">
-                      <span style="color:#f3f5f8;font-weight:700;" x-text="`${Math.round(m.kcal)} kcal`"></span>
+                      <strong style="color:var(--text);" x-text="`${Math.round(m.kcal)} kcal`"></strong>
                       <span x-text="`B ${m.protein}g · W ${m.carbs}g · T ${m.fat}g`"></span>
                       <span class="badge badge-sky" x-show="m.cook_servings !== m.eat_servings && m.cook_servings > 0"
                         x-text="`gotuję ×${m.cook_servings} · jem ×${m.eat_servings}`"></span>
@@ -170,17 +200,38 @@
                       <span class="badge badge-green" x-show="m.deducted_from_pantry">−lodówka</span>
                     </div>
                   </div>
-                  <button class="icon-btn" style="width:36px;height:36px;font-size:15px;" @click="deleteMeal(m.id)" aria-label="Usuń posiłek">🗑</button>
+                  <button class="qty-btn" @click="deleteMeal(m.id)" aria-label="Usuń posiłek">🗑</button>
                 </div>
               </template>
             </div>
           </div>
         </template>
 
-        <div class="card" x-show="dayData.meals.length === 0" style="text-align:center;padding:24px;">
-          <div style="font-size:28px;">🍽️</div>
-          <div style="font-weight:700;">Brak zalogowanych posiłków na ten dzień</div>
-          <div class="muted">Dodaj produkt, zapisane danie albo sprawdź podpowiedzi z lodówki.</div>
+        <div class="slot-card" x-show="mealsBySlot('Inne').length > 0">
+          <div class="slot-head">
+            <div class="slot-title-wrap">
+              <div class="slot-icon">✨</div>
+              <div>
+                <div style="font-weight:800;font-size:15px;">Inne</div>
+                <div class="tiny" x-text="`${slotKcal('Inne')} kcal`"></div>
+              </div>
+            </div>
+            <button class="slot-add-btn" @click="openAddMealModal('Inne')">+</button>
+          </div>
+          <div class="list-stack">
+            <template x-for="m in mealsBySlot('Inne')" :key="m.id">
+              <div class="item-row">
+                <div class="item-main">
+                  <div class="item-name" x-text="m.custom_name"></div>
+                  <div class="item-sub">
+                    <strong style="color:var(--text);" x-text="`${Math.round(m.kcal)} kcal`"></strong>
+                    <span x-text="`B ${m.protein}g · W ${m.carbs}g · T ${m.fat}g`"></span>
+                  </div>
+                </div>
+                <button class="qty-btn" @click="deleteMeal(m.id)" aria-label="Usuń posiłek">🗑</button>
+              </div>
+            </template>
+          </div>
         </div>
       </section>
 
@@ -216,7 +267,7 @@
                 <div class="item-main">
                   <div class="item-name" x-text="p.name"></div>
                   <div class="item-sub">
-                    <span style="color:#f3f5f8;font-weight:600;" x-text="`${p.kcal_per_100g} kcal`"></span>
+                    <span style="color:var(--text);font-weight:700;" x-text="`${p.kcal_per_100g} kcal`"></span>
                     <span x-text="`B ${p.protein_per_100g} · W ${p.carbs_per_100g} · T ${p.fat_per_100g}`"></span>
                     <span x-show="p.unit_name" x-text="`· 1 ${p.unit_name}=${p.unit_grams}g`"></span>
                     <span class="badge badge-green" x-show="p.in_pantry" x-text="p.pantry_always ? 'Zawsze' : `Lodówka ${Math.round(p.pantry_grams)}g`"></span>
@@ -249,7 +300,7 @@
                 <div style="min-width:0;">
                   <div style="font-weight:700;font-size:15px;" x-text="rec.name"></div>
                   <div class="item-sub">
-                    <span style="color:#10b981;font-weight:700;" x-text="`${Math.round(rec.macros_per_serving.kcal)} kcal / porcja`"></span>
+                    <span style="color:var(--accent-ink);font-weight:700;" x-text="`${Math.round(rec.macros_per_serving.kcal)} kcal / porcja`"></span>
                     <span x-text="`B ${rec.macros_per_serving.protein}g · W ${rec.macros_per_serving.carbs}g · T ${rec.macros_per_serving.fat}g`"></span>
                   </div>
                 </div>
@@ -401,7 +452,7 @@
                     <div class="item-name" x-text="it.name"></div>
                     <div class="item-sub">
                       <span class="badge badge-sky" x-show="it.always_in_stock">Zawsze na stanie</span>
-                      <span x-show="!it.always_in_stock" style="color:#f3f5f8;font-weight:700;" x-text="`${Math.round(it.quantity_grams)} g`"></span>
+                      <span x-show="!it.always_in_stock" style="color:var(--text);font-weight:700;" x-text="`${Math.round(it.quantity_grams)} g`"></span>
                       <span class="badge badge-amber" x-show="it.use_soon">⏰ Zużyj szybko</span>
                     </div>
                   </div>
@@ -438,7 +489,7 @@
               </span>
             </div>
             <div class="progress-track">
-              <div class="progress-fill" :style="`width:${pct(weekSummary.completed, weekSummary.goal)}%; background:#10b981;`"></div>
+              <div class="progress-fill" :style="`width:${pct(weekSummary.completed, weekSummary.goal)}%; background:var(--accent);`"></div>
             </div>
             <div class="row-2">
               <button class="btn btn-primary btn-sm" @click="openWorkoutModal('gym')">🏋️ Siłownia</button>
@@ -522,12 +573,12 @@
             </div>
             <div class="macro-box">
               <span class="macro-label">Śr. 7 dni</span>
-              <span class="macro-val" style="color:#10b981;" x-text="`${weightStats.latest_ma7} kg`"></span>
+              <span class="macro-val" style="color:var(--accent-ink);" x-text="`${weightStats.latest_ma7} kg`"></span>
             </div>
             <div class="macro-box">
               <span class="macro-label">Zmiana t/t</span>
               <span class="macro-val"
-                :style="weightStats.wow_ma_delta > 0 ? 'color:#f59e0b' : 'color:#38bdf8'"
+                :style="weightStats.wow_ma_delta > 0 ? 'color:var(--amber-ink)' : 'color:var(--sky-ink)'"
                 x-text="weightStats.wow_ma_delta !== null ? `${weightStats.wow_ma_delta > 0 ? '+' : ''}${weightStats.wow_ma_delta} kg` : '—'">
               </span>
             </div>
@@ -558,7 +609,7 @@
                   <div class="item-name" x-text="`${pt.weight_kg} kg`"></div>
                   <div class="item-sub">
                     <span x-text="pt.log_date"></span>
-                    <span style="color:#10b981;" x-text="`Śr. 7d: ${pt.ma7} kg`"></span>
+                    <span style="color:var(--accent-ink);font-weight:700;" x-text="`Śr. 7d: ${pt.ma7} kg`"></span>
                   </div>
                 </div>
                 <button class="qty-btn" @click="deleteWeight(pt.log_date)">🗑</button>
@@ -706,12 +757,12 @@
             <span>Odejmij zużyte gramy ze stanu lodówki</span>
             <input type="checkbox" x-model="mealDeductPantry" />
           </label>
-          <div class="tiny" x-show="Number(mealCookServings) === 0" style="color:#fcd34d;">
+          <div class="tiny" x-show="Number(mealCookServings) === 0" style="color:var(--amber-ink);font-weight:600;">
             Tryb resztek (gotuję ×0): policzy makro, ale nie odejmie ponownie z lodówki ani nie doda do listy zakupów.
           </div>
 
           <div class="item-sub" style="padding-top:4px;border-top:1px solid var(--border);">
-            <strong style="color:#10b981;" x-text="`Do bilansu: ${previewMealMacros().kcal} kcal`"></strong>
+            <strong style="color:var(--accent-ink);" x-text="`Do bilansu: ${previewMealMacros().kcal} kcal`"></strong>
             <span x-text="`B ${previewMealMacros().protein}g · W ${previewMealMacros().carbs}g · T ${previewMealMacros().fat}g`"></span>
           </div>
         </div>
@@ -781,7 +832,7 @@
         </div>
 
         <div class="tiny" style="text-align:center;" x-show="suggData.targets?.kcal">
-          <div x-show="suggData.targets?.meal_split_note" style="color:#6ee7b7;margin-bottom:3px;font-weight:600;" x-text="suggData.targets?.meal_split_note"></div>
+          <div x-show="suggData.targets?.meal_split_note" style="color:var(--accent-ink);margin-bottom:3px;font-weight:700;" x-text="suggData.targets?.meal_split_note"></div>
           Cel posiłku: <strong x-text="`${Math.round(suggData.targets.kcal)} kcal`"></strong> ·
           B <strong x-text="`${Math.round(suggData.targets.protein)}g`"></strong> ·
           W <strong x-text="`${Math.round(suggData.targets.carbs)}g`"></strong> ·
@@ -815,20 +866,20 @@
               <div class="item-sub">
                 <span class="badge badge-sky" x-text="`Mnożnik ×${rec.optimal_multiplier}`"></span>
                 <span class="badge badge-amber" x-show="rec.use_soon_count > 0">⏰ Zużyj szybko</span>
-                <span style="color:#f3f5f8;font-weight:700;" x-text="`${Math.round(rec.scaled_macros.kcal)} kcal`"></span>
+                <span style="color:var(--text);font-weight:700;" x-text="`${Math.round(rec.scaled_macros.kcal)} kcal`"></span>
                 <span x-text="`B ${rec.scaled_macros.protein}g · W ${rec.scaled_macros.carbs}g · T ${rec.scaled_macros.fat}g`"></span>
               </div>
               <div class="list-stack" style="gap:3px;">
                 <template x-for="ing in rec.ingredients_scaled" :key="ing.product_id">
                   <div class="tiny" style="display:flex;justify-content:space-between;">
-                    <span :style="ing.in_pantry ? '' : 'color:#fda4af'" x-text="`${ing.in_pantry ? '✓' : '✕'} ${ing.name}`"></span>
+                    <span :style="ing.in_pantry ? '' : 'color:var(--rose-ink)'" x-text="`${ing.in_pantry ? '✓' : '✕'} ${ing.name}`"></span>
                     <span x-text="`${ing.grams} g`"></span>
                   </div>
                 </template>
               </div>
               <div class="tiny" x-show="rec.notes" style="color:var(--text-dim);white-space:pre-line;padding-top:4px;border-top:1px solid var(--border);" x-text="rec.notes"></div>
               <div class="toggle-row" style="background:var(--surface);flex-direction:column;align-items:flex-start;gap:4px;" x-show="rec.addon">
-                <div class="tiny" style="color:#6ee7b7;font-weight:700;">💡 Sugerowany dodatek z lodówki:</div>
+                <div class="tiny" style="color:var(--accent-ink);font-weight:700;">💡 Sugerowany dodatek z lodówki:</div>
                 <div style="font-size:13px;" x-text="`+ ${rec.addon?.grams} g ${rec.addon?.name} (${rec.addon?.reason})`"></div>
                 <div class="tiny" x-text="`Łącznie: ${Math.round(rec.combined_macros.kcal)} kcal · B ${rec.combined_macros.protein}g · W ${rec.combined_macros.carbs}g · T ${rec.combined_macros.fat}g`"></div>
               </div>
@@ -856,7 +907,7 @@
                   x-text="pl.within_tolerance ? `±${pl.kcal_diff_pct}% celu` : `Odch. ${pl.kcal_diff_pct}%`"></span>
               </div>
               <div class="item-sub">
-                <span style="color:#10b981;font-weight:700;" x-text="`${Math.round(pl.macros.kcal)} kcal`"></span>
+                <span style="color:var(--accent-ink);font-weight:700;" x-text="`${Math.round(pl.macros.kcal)} kcal`"></span>
                 <span x-text="`B ${pl.macros.protein}g · W ${pl.macros.carbs}g · T ${pl.macros.fat}g`"></span>
                 <span class="badge badge-amber" x-show="pl.use_soon_count > 0">⏰ Zużyj szybko</span>
               </div>
@@ -880,7 +931,7 @@
             <div class="card" style="background:var(--surface-2);">
               <div style="font-weight:700;" x-text="ar.name"></div>
               <div class="item-sub">
-                <span style="color:#a78bfa;font-weight:700;" x-text="`${Math.round(ar.macros.kcal)} kcal`"></span>
+                <span style="color:var(--violet);font-weight:700;" x-text="`${Math.round(ar.macros.kcal)} kcal`"></span>
                 <span x-text="`B ${ar.macros.protein}g · W ${ar.macros.carbs}g · T ${ar.macros.fat}g`"></span>
               </div>
               <div class="list-stack" style="gap:3px;">
@@ -993,8 +1044,8 @@
         <button class="btn btn-secondary btn-block" @click="toggleScanner()" x-text="scannerActive ? '⏹ Zatrzymaj kamerę' : '📷 Skanuj kod kreskowy kamerą'"></button>
 
         <div id="qr-reader" x-show="scannerActive"></div>
-        <div class="card" style="background:#2b1b12;border-color:var(--amber);" x-show="scannerError">
-          <div class="tiny" style="color:#fcd34d;" x-text="scannerError"></div>
+        <div class="card" style="background:var(--amber-soft);border-color:var(--amber);" x-show="scannerError">
+          <div class="tiny" style="color:var(--amber-ink);font-weight:600;" x-text="scannerError"></div>
         </div>
 
         <div class="muted" style="text-align:center;" x-show="offLoading">Szukam w Open Food Facts (PL)...</div>
@@ -1070,7 +1121,7 @@
           </div>
           <div class="field">
             <label>Makro / 1 porcję</label>
-            <div class="tiny" style="padding-top:10px;color:#10b981;font-weight:700;"
+            <div class="tiny" style="padding-top:10px;color:var(--accent-ink);font-weight:700;"
               x-text="`${recipeDraftMacrosPerServing().kcal} kcal · B ${recipeDraftMacrosPerServing().protein}g`"></div>
           </div>
         </div>
@@ -1241,7 +1292,7 @@
                 <button class="qty-btn" x-show="workoutForm.exercises.length > 1" @click="workoutForm.exercises.splice(bIdx, 1)">✕</button>
               </div>
               <div class="toggle-row" style="background:var(--surface);padding:8px 10px;" x-show="blk.lastHint">
-                <span class="tiny" style="color:#7dd3fc;" x-text="`Ostatnio (${blk.lastHint?.workout_date}): ${blk.lastHint?.summary}`"></span>
+                <span class="tiny" style="color:var(--sky-ink);font-weight:700;" x-text="`Ostatnio (${blk.lastHint?.workout_date}): ${blk.lastHint?.summary}`"></span>
                 <button class="btn btn-secondary btn-sm" @click="applyLastHint(blk)">Użyj</button>
               </div>
               <template x-for="(s, sIdx) in blk.sets" :key="sIdx">
