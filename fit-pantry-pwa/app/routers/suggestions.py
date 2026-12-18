@@ -34,12 +34,30 @@ def _resolve_targets(conn, payload: SuggestionsRequest) -> dict[str, float]:
         rem_p = max(10.0, t_p - float(row["protein"]))
         rem_f = max(5.0, t_f - float(row["fat"]))
         rem_c = max(10.0, t_c - float(row["carbs"]))
+
+        # If a lot of calories remain for the day, split into 1 realistic human-sized meal
+        split_count = 1
+        if rem_kcal > 1900:
+            split_count = 3
+        elif rem_kcal > 1050:
+            split_count = 2
+
+        meal_kcal = round1(rem_kcal / split_count)
+        meal_p = round1(rem_p / split_count)
+        meal_f = round1(rem_f / split_count)
+        meal_c = round1(rem_c / split_count)
+        note = (
+            f"Zostało {round(rem_kcal)} kcal na dziś — cel na 1 z {split_count} posiłków (~{round(meal_kcal)} kcal)"
+            if split_count > 1
+            else ""
+        )
         return {
-            "kcal": round1(rem_kcal),
-            "protein": round1(rem_p),
-            "fat": round1(rem_f),
-            "carbs": round1(rem_c),
-            "min_protein": round1(payload.min_protein if payload.min_protein is not None else rem_p * 0.75),
+            "kcal": meal_kcal,
+            "protein": meal_p,
+            "fat": meal_f,
+            "carbs": meal_c,
+            "min_protein": round1(payload.min_protein if payload.min_protein is not None else meal_p * 0.75),
+            "meal_split_note": note,
         }
 
     # single_meal mode
@@ -54,6 +72,7 @@ def _resolve_targets(conn, payload: SuggestionsRequest) -> dict[str, float]:
         "fat": round1(t_f),
         "carbs": round1(t_c),
         "min_protein": round1(min_p),
+        "meal_split_note": "",
     }
 
 
