@@ -317,12 +317,103 @@ def _is_sweet_protein(item: dict[str, Any]) -> bool:
     return False
 
 
-def _is_sweet_carb(item: dict[str, Any]) -> bool:
+def _is_egg(item: dict[str, Any]) -> bool:
+    name = item["name"].lower()
+    return "jajk" in name or "białko jaja" in name
+
+
+def _is_sweet_only_carb(item: dict[str, Any]) -> bool:
     name = item["name"].lower()
     return any(
         w in name
-        for w in ("płatki", "manna", "granola", "musli", "miód", "dżem", "syrop", "daktyl", "wafle", "banan", "jabłko")
+        for w in (
+            "płatki",
+            "manna",
+            "granola",
+            "musli",
+            "miód",
+            "dżem",
+            "syrop",
+            "daktyl",
+            "kleik",
+        )
     ) or item["macro_role"] == "fruit"
+
+
+def _is_savory_only_fat(item: dict[str, Any]) -> bool:
+    name = item["name"].lower()
+    return any(
+        w in name
+        for w in ("oliwa", "olej", "majonez", "boczek", "feta", "parmezan", "pesto", "ser żółty", "oliwki")
+    )
+
+
+def _is_bread_or_potato(item: dict[str, Any]) -> bool:
+    name = item["name"].lower()
+    return item["category"] == "Pieczywo" or any(w in name for w in ("ziemniak", "batat", "tortilla", "chleb", "bułk", "bagietk"))
+
+
+def _build_plate_title_and_instructions(plate_items: list[dict[str, Any]], is_sweet_meal: bool) -> tuple[str, str]:
+    clean = [x["name"].split("(")[0].strip() for x in plate_items]
+    roles = {x["macro_role"]: x["name"].split("(")[0].strip() for x in plate_items}
+    p_name = clean[0]
+    c_name = clean[1] if len(clean) > 1 else ""
+    fat_item = next((x for x in plate_items if x["macro_role"] == "fat"), None)
+    veg_item = next((x for x in plate_items if x["macro_role"] in ("veggie", "fruit")), None)
+
+    if is_sweet_meal:
+        if any("jajk" in x["name"].lower() for x in plate_items) and any("płatki" in x["name"].lower() for x in plate_items):
+            title = f"Omlet owsiany z {veg_item['name'].split('(')[0].strip().lower()}" if veg_item else "Szybki omlet owsiany na słodko"
+            steps = (
+                "1. Zblenduj lub wymieszaj jajka z płatkami owsianymi i szczyptą cynamonu.\n"
+                "2. Smaż pod przykryciem na małym ogniu po 3 min z każdej strony.\n"
+                "3. Podawaj z dodatkami na wierzchu."
+            )
+            return title, steps
+        if any("płatki" in x["name"].lower() for x in plate_items):
+            title = f"Owsianka proteinowa: {p_name} i {veg_item['name'].split('(')[0].strip().lower()}" if veg_item else f"Owsianka proteinowa ({p_name})"
+            steps = (
+                "1. Zalej płatki wrzątkiem lub podgotuj 5 min z odrobiną wody/mleka i cynamonem.\n"
+                "2. Po lekkim przestudzeniu wmieszaj bazę białkową i ułóż dodatki na wierzchu."
+            )
+            return title, steps
+        title = f"Miska na słodko: {p_name} z {c_name.lower()}" if c_name else f"Przekąska proteinowa: {p_name}"
+        steps = "1. Wymieszaj bazę białkową w misce, dodaj owoce/dodatki i szczyptę cynamonu."
+        return title, steps
+
+    # Savory meals
+    if any("jajk" in x["name"].lower() for x in plate_items):
+        veg_txt = f" i {veg_item['name'].split('(')[0].strip().lower()}" if veg_item else ""
+        title = f"Jajecznica / omlet z {c_name.lower()}{veg_txt}" if c_name else f"Jajecznica z patelni{veg_txt}"
+        steps = (
+            "1. Podsmaż warzywa na odrobinie tłuszczu (2–3 min), wbij roztrzepane jajka z solą i pieprzem.\n"
+            "2. Smaż powoli na małym ogniu aż będą kremowe; podawaj z dodatkiem węglowodanowym."
+        )
+        return title, steps
+
+    if any(w in p_name.lower() for w in ("kurczak", "indyk", "wołow", "schab", "polędwicz", "tofu")):
+        veg_txt = f" i {veg_item['name'].split('(')[0].strip().lower()}" if veg_item else ""
+        title = f"Patelnia: {p_name} z {c_name.lower()}{veg_txt}" if c_name else f"Smażone {p_name}{veg_txt}"
+        steps = (
+            "1. Ugotuj źródło węglowodanów (ryż/kasza/makaron/ziemniaki) w osolonej wodzie.\n"
+            "2. Pokrój białko w kawałki, dopraw solą, pieprzem, papryką i czosnkiem; obsmaż na rozgrzanym tłuszczu 5–6 min.\n"
+            "3. Dorzuć warzywa na ostatnie 3–4 min na patelnię (lub podaj jako surówkę) i połącz z dodatkiem."
+        )
+        return title, steps
+
+    if any(w in p_name.lower() for w in ("łosoś", "dorsz", "mintaj", "pstrąg", "tuńczyk", "krewetki")):
+        veg_txt = f" i {veg_item['name'].split('(')[0].strip().lower()}" if veg_item else ""
+        title = f"Miska / patelnia: {p_name} z {c_name.lower()}{veg_txt}" if c_name else f"{p_name}{veg_txt}"
+        steps = (
+            "1. Przygotuj dodatek węglowodanowy (ryż/ziemniaki/pieczywo).\n"
+            "2. Rybę/krewetki skrop cytryną, oprósz solą i pieprzem; krótko podsmaż lub upiecz (tuńczyka podaj na zimno w misce).\n"
+            "3. Podawaj razem z warzywami i odrobiną oliwy/tłuszczu."
+        )
+        return title, steps
+
+    title = " + ".join(clean[:3]) + (f" + {clean[3]}" if len(clean) > 3 else "")
+    steps = "1. Połącz składniki na talerzu lub szybko podgrzej na patelni, dopraw solą, pieprzem i ulubionymi ziołami."
+    return title, steps
 
 
 def _optimize_grams(
@@ -440,30 +531,41 @@ def solve_plate_combinations(
             if p_item["product_id"] == c_item["product_id"]:
                 continue
             sweet_p = _is_sweet_protein(p_item)
-            sweet_c = _is_sweet_carb(c_item)
-            # Avoid jarring savory meat + sweet fruit/jam combos
-            if not sweet_p and sweet_c and c_item["macro_role"] == "fruit":
+            egg_p = _is_egg(p_item)
+            sweet_c = _is_sweet_only_carb(c_item)
+            savory_c = not sweet_c
+
+            # Strict culinary compatibility rules:
+            # 1. Savory meats/fish/cheese NEVER pair with sweet-only carbs (oats, fruits, honey, granola)
+            if not sweet_p and not egg_p and sweet_c:
                 continue
-            if sweet_p and any(w in c_item["name"].lower() for w in ("ziemniak", "makaron", "gryczan", "bulgur")):
+            # 2. Sweet dairy / whey NEVER pairs with dinner starches (pasta, potatoes, buckwheat, rice, bulgur, beans)
+            if sweet_p and any(
+                w in c_item["name"].lower()
+                for w in ("ziemniak", "batat", "makaron", "gryczan", "bulgur", "pęczak", "kuskus", "fasol", "ciecierzyc", "kopytk", "chleb", "bułk", "bagietk", "tortilla")
+            ):
+                continue
+            # 3. Eggs pair cleanly with bread/potatoes/tortilla (savory) OR oats (sweet oat omelet), NOT raw rice/pasta/beans
+            if egg_p and not sweet_c and not _is_bread_or_potato(c_item):
                 continue
 
+            is_sweet_meal = sweet_p or (egg_p and sweet_c)
             base_combo = [p_item, c_item]
-            side_pool = fruits if sweet_p else veggies
+            side_pool = fruits if is_sweet_meal else veggies
             side_item = next(
                 (s for s in side_pool if s["product_id"] not in (p_item["product_id"], c_item["product_id"])),
                 None,
             )
 
-            # Try without extra fat and with best fat options
+            # Try without extra fat and with culinary-compatible fat options
             fat_options: list[dict[str, Any] | None] = [None]
             for f_item in fats[:4]:
                 if f_item["product_id"] in (p_item["product_id"], c_item["product_id"]):
                     continue
-                # Avoid olive oil / mayo with sweet dairy
                 f_low = f_item["name"].lower()
-                if sweet_p and any(w in f_low for w in ("oliwa", "olej", "majonez", "boczek", "feta", "parmezan", "pesto")):
+                if is_sweet_meal and _is_savory_only_fat(f_item):
                     continue
-                if not sweet_p and any(w in f_low for w in ("czekolad", "wiórki")):
+                if not is_sweet_meal and any(w in f_low for w in ("czekolad", "wiórki", "masło orzechowe")):
                     continue
                 fat_options.append(f_item)
 
@@ -473,45 +575,72 @@ def solve_plate_combinations(
                     combo.append(f_item)
                 if side_item and side_item["product_id"] not in {x["product_id"] for x in combo}:
                     combo.append(side_item)
-                candidates_sets.append(combo)
+                candidates_sets.append((combo, is_sweet_meal))
     else:
         # Fallback when only proteins or only carbs are in pantry
         primary = proteins or carbs
         for item in primary[:6]:
+            is_sweet_meal = _is_sweet_protein(item) or _is_sweet_only_carb(item)
             combo = [item]
             if fats:
-                f0 = next((f for f in fats if f["product_id"] != item["product_id"]), None)
+                f0 = next(
+                    (
+                        f for f in fats
+                        if f["product_id"] != item["product_id"]
+                        and (not is_sweet_meal or not _is_savory_only_fat(f))
+                    ),
+                    None,
+                )
                 if f0:
                     combo.append(f0)
-            if veggies:
-                v0 = next((v for v in veggies if v["product_id"] != item["product_id"]), None)
-                if v0:
-                    combo.append(v0)
-            candidates_sets.append(combo)
+            side_pool = fruits if is_sweet_meal else veggies
+            if side_pool:
+                s0 = next((s for s in side_pool if s["product_id"] != item["product_id"]), None)
+                if s0:
+                    combo.append(s0)
+            candidates_sets.append((combo, is_sweet_meal))
 
     scored: list[dict[str, Any]] = []
     eff_p_target = max(target_protein, min_protein)
 
-    for combo in candidates_sets[:160]:
+    for combo, is_sweet_meal in candidates_sets[:160]:
         bounds: list[tuple[float, float]] = []
         for idx, it in enumerate(combo):
             avail = _pantry_limit_for_meal(it)
             role = it["macro_role"]
-            if role in ("veggie",):
-                hi = min(avail, 220.0)
-                lo = min(hi, 60.0)
+            kcal100 = float(it["kcal_per_100g"])
+            low_name = it["name"].lower()
+            if role == "veggie":
+                hi = min(avail, 200.0)
+                lo = min(hi, 80.0)
             elif role == "fruit" and idx == len(combo) - 1 and len(combo) >= 3:
-                hi = min(avail, 160.0)
-                lo = min(hi, 50.0)
-            elif role == "fat" and float(it["kcal_per_100g"]) >= 450:
-                hi = min(avail, 35.0)
+                hi = min(avail, 150.0)
+                lo = min(hi, 60.0)
+            elif role == "fat" and kcal100 >= 450:
+                # Cap oils / butter / peanut butter to human single-meal amount (max 20 g)
+                hi = min(avail, 20.0 if any(w in low_name for w in ("oliwa", "olej", "masło ekstra")) else 30.0)
                 lo = min(hi, 5.0)
-            elif role == "protein" and "odżywka" in it["name"].lower():
-                hi = min(avail, 60.0)
+            elif role == "protein" and "odżywka" in low_name:
+                hi = min(avail, 45.0)
                 lo = min(hi, 20.0)
+            elif _is_egg(it):
+                # Max 4 eggs (220 g)
+                hi = min(avail, 220.0)
+                lo = min(hi, 55.0)
+            elif role == "carb" and kcal100 >= 300:
+                # Dry grains / rice / oats / pasta: realistic max 110 g per meal
+                hi = min(avail, 110.0)
+                lo = min(hi, 40.0)
+            elif role == "carb":
+                # Bread / potatoes / sweet potatoes
+                hi = min(avail, 320.0 if any(w in low_name for w in ("ziemniak", "batat")) else 140.0)
+                lo = min(hi, 50.0)
+            elif role == "protein":
+                hi = min(avail, 240.0)
+                lo = min(hi, 80.0)
             else:
-                hi = min(avail, 380.0)
-                lo = min(hi, 25.0)
+                hi = min(avail, 280.0)
+                lo = min(hi, 50.0)
             bounds.append((lo, hi))
 
         grams_list = _optimize_grams(
@@ -563,13 +692,12 @@ def solve_plate_combinations(
             penalty += ((min_protein - total["protein"]) / max(min_protein, 1.0)) * 40.0
 
         score = 100.0 - penalty + use_soon_hits * 7.0
-        title = " + ".join(x["name"].split("(")[0].strip() for x in plate_items[:3])
-        if len(plate_items) > 3:
-            title += f" + {plate_items[3]['name'].split('(')[0].strip()}"
+        title, instructions = _build_plate_title_and_instructions(plate_items, is_sweet_meal)
 
         scored.append(
             {
                 "title": title,
+                "instructions": instructions,
                 "items": plate_items,
                 "macros": total,
                 "kcal_diff_pct": round(kcal_diff_pct * 100.0, 1),

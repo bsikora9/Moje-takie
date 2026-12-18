@@ -52,15 +52,21 @@ async def generate_ai_recipes(
     ]
 
     prompt = (
-        "Jesteś dietetykiem i kucharzem. Stwórz 2 lub 3 proste, smaczne przepisy po polsku "
+        "Jesteś doświadczonym szefem kuchni (w stylu Andy Cooks) i dietetykiem sportowym. "
+        "Stwórz 2 lub 3 PRAWDZIWE, apetyczne, spójne kulinarnie przepisy po polsku "
         "WYŁĄCZNIE ze składników dostępnych w poniższej lodówce (nie przekraczaj available_grams). "
-        "Priorytetowo wykorzystaj składniki z use_soon=true.\n"
-        f"Cel na posiłek: ~{round(target_kcal)} kcal, Białko ~{round(target_protein)} g, "
+        "ZASADY KULINARNE (OBOWIĄZKOWE):\n"
+        "- Nigdy nie twórz dziwnych, niesmacznych miksów (np. płatki owsiane z oliwą/cukinią, mięso z owocami na słodko itp.).\n"
+        "- Dobieraj realistyczne proporcje na 1 normalny posiłek (np. suche zboża/ryż/płatki 60–110 g, oliwa 5–15 g, mięso 150–230 g).\n"
+        "- Możesz zakładać podstawowe przyprawy z szafki (sól, pieprz, zioła, papryka, cynamon, woda) — nie dodawaj ich jako osobnych składników jeśli nie ma ich na liście.\n"
+        "- Priorytetowo wykorzystaj składniki z use_soon=true.\n"
+        "- Napisz konkretną, praktyczną instrukcję krok po kroku (kolejność na patelni, czas gotowania/smażenia, technika).\n"
+        f"Cel na 1 posiłek: ~{round(target_kcal)} kcal, Białko ~{round(target_protein)} g, "
         f"Tłuszcze ~{round(target_fat)} g, Węglowodany ~{round(target_carbs)} g.\n"
         f"Lodówka (JSON): {json.dumps(pantry_payload, ensure_ascii=False)}\n"
         "Zwróć wyłącznie poprawny JSON zgodny ze schematem:\n"
-        '{"recipes": [{"name": "Nazwa dania", "instructions": "Krótka instrukcja krok po kroku", '
-        '"ingredients": [{"product_id": 1, "grams": 150}]}]}'
+        '{"recipes": [{"name": "Apetyczna nazwa realnego dania", "instructions": "1. Krok...\\n2. Krok...\\n3. Krok...", '
+        '"ingredients": [{"product_id": 1, "grams": 180}]}]}'
     )
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
