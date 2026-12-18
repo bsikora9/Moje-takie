@@ -781,7 +781,8 @@
         </div>
 
         <div class="tiny" style="text-align:center;" x-show="suggData.targets?.kcal">
-          Cel: <strong x-text="`${Math.round(suggData.targets.kcal)} kcal`"></strong> ·
+          <div x-show="suggData.targets?.meal_split_note" style="color:#6ee7b7;margin-bottom:3px;font-weight:600;" x-text="suggData.targets?.meal_split_note"></div>
+          Cel posiłku: <strong x-text="`${Math.round(suggData.targets.kcal)} kcal`"></strong> ·
           B <strong x-text="`${Math.round(suggData.targets.protein)}g`"></strong> ·
           W <strong x-text="`${Math.round(suggData.targets.carbs)}g`"></strong> ·
           T <strong x-text="`${Math.round(suggData.targets.fat)}g`"></strong>
@@ -825,6 +826,7 @@
                   </div>
                 </template>
               </div>
+              <div class="tiny" x-show="rec.notes" style="color:var(--text-dim);white-space:pre-line;padding-top:4px;border-top:1px solid var(--border);" x-text="rec.notes"></div>
               <div class="toggle-row" style="background:var(--surface);flex-direction:column;align-items:flex-start;gap:4px;" x-show="rec.addon">
                 <div class="tiny" style="color:#6ee7b7;font-weight:700;">💡 Sugerowany dodatek z lodówki:</div>
                 <div style="font-size:13px;" x-text="`+ ${rec.addon?.grams} g ${rec.addon?.name} (${rec.addon?.reason})`"></div>
@@ -866,6 +868,7 @@
                   </div>
                 </template>
               </div>
+              <div class="tiny" x-show="pl.instructions" style="color:var(--text-dim);white-space:pre-line;padding-top:4px;border-top:1px solid var(--border);" x-text="pl.instructions"></div>
               <button class="btn btn-primary btn-sm btn-block" @click="eatSuggestedPlate(pl)">Zjedz / Dodaj na dziś (−lodówka)</button>
             </div>
           </template>
